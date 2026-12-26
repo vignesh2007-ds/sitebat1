@@ -1,13 +1,13 @@
-import json, threading, time, uuid
+import json, os, threading, time, uuid
 from pathlib import Path
 import faiss, numpy as np
 
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path("/tmp/data") if os.environ.get("VERCEL") else Path(__file__).resolve().parent.parent / "data"
 
 
 class Store:
     def __init__(self):
-        DATA.mkdir(exist_ok=True)
+        DATA.mkdir(parents=True, exist_ok=True)
         self.file = DATA / "websites.json"
         self.lock = threading.Lock()
         self.sites = json.loads(self.file.read_text("utf-8")) if self.file.exists() else {}
