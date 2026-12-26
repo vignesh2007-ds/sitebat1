@@ -87,4 +87,4 @@ def delete_website(website_id: str):
     return {"deleted": website_id}
 
 
-app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
+app.mount("/", StaticFiles(directory=Path(__file__).resolve().parent / "frontend", html=True), name="frontend")
