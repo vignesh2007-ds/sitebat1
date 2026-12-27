@@ -1,28 +1,25 @@
-import os
-from pathlib import Path
+import os, json, urllib.request
 import numpy as np
 
-_model = None
-MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # supports Tamil + English
-CACHE = Path(__file__).resolve().parent.parent / "models_cache"
-LOCAL = Path(__file__).resolve().parent.parent / "model"   # manual download folder
+URL = "https://api.jina.ai/v1/embeddings"
+MODEL = "jina-embeddings-v3"
 
 
-def _get():
-    global _model
-    if _model is None:
-        from fastembed import TextEmbedding
-        if LOCAL.exists():
-            _model = TextEmbedding(
-                model_name=MODEL,
-                specific_model_path=str(LOCAL),
-                local_files_only=True,
-            )
-        else:
-            _model = TextEmbedding(model_name=MODEL, cache_dir=str(CACHE))
-    return _model
+def _call(batch, task):
+    body = json.dumps({"model": MODEL, "task": task, "input": batch}).encode()
+    req = urllib.request.Request(URL, data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + os.environ["JINA_API_KEY"],
+    })
+    with urllib.request.urlopen(req, timeout=50) as r:
+        data = json.loads(r.read())["data"]
+    return [d["embedding"] for d in sorted(data, key=lambda d: d["index"])]
 
 
-def embed(texts):
-    vecs = np.array(list(_get().embed(texts)), dtype="float32")
+def embed(texts, task="text-matching"):
+    texts = list(texts)
+    out = []
+    for i in range(0, len(texts), 64):
+        out += _call(texts[i:i + 64], task)
+    vecs = np.array(out, dtype="float32")
     return vecs / np.maximum(np.linalg.norm(vecs, axis=1, keepdims=True), 1e-9)
