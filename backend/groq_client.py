@@ -8,7 +8,7 @@ def chat(messages, json_mode=False, temperature=0.2):
     key = os.getenv("GROQ_API_KEY", "")
     if not key or key.startswith("your_"):
         raise RuntimeError("GROQ_API_KEY is not set. Add it to the .env file and restart the server.")
-    body = {"model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"), "messages": messages,
+    body = {"model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), "messages": messages,
             "temperature": temperature, "max_tokens": 2048}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
